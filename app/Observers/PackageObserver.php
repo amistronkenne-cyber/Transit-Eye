@@ -10,12 +10,17 @@ class PackageObserver
     /**
      * Handle the Package "created" event.
      */
+    /**
+     * Handle the Package "creating" event.
+     */
     public function creating(Package $package)
     {
-        //Générer un code type : TE-2026-AB12
+        // On remplace 'tracking_code' par 'code_suivi'
+        // pour correspondre exactement à ta base de données
         $date = now()->format('Y');
         $random = strtoupper(Str::random(4));
-        $package->tracking_code = "TE-{$date}-{$random}";
+
+        $package->code_suivi = "TE-{$date}-{$random}";
     }
 
     /**

@@ -1,0 +1,16 @@
+{
+    "Login": "Connexion",
+    "Register": "S'inscrire",
+    "Name": "Nom",
+    "Email": "Adresse Email",
+    "Password": "Mot de passe",
+    "Confirm Password": "Confirmer le mot de passe",
+    "Already registered?": "Déjà inscrit ?",
+    "Log in": "Se connecter",
+    "Remember me": "Se souvenir de moi",
+    "Forgot your password?": "Mot de passe oublié ?",
+    "Dashboard": "Tableau de bord",
+    "You're logged in!": "Vous êtes connecté !",
+    "Logout": "Déconnexion",
+    "Profile": "Profil"
+}
