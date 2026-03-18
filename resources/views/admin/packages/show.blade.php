@@ -1,114 +1,168 @@
 @extends('layouts.admin')
 
+@section('page_title', 'Détails du Colis')
+
 @section('content')
-    <section class="content">
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-12">
-                    <div class="invoice p-3 mb-3 shadow-sm">
-                        <div class="row">
-                            <div class="col-12 border-bottom pb-2 mb-4">
-                                <h4>
-                                    <i class="fas fa-shipping-fast text-success"></i> Transit-Eye Logistics
-                                    <small class="float-right text-muted">Généré le: {{ date('d/m/Y H:i') }}</small>
-                                </h4>
-                            </div>
+    <div class="container-fluid">
+        <div class="row">
+            {{-- Colonne de gauche : Informations du Colis --}}
+            <div class="col-md-5">
+                <div class="card card-navy shadow">
+                    <div class="card-header">
+                        <h3 class="card-title">Détails de l'expédition</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <span class="badge badge-dark p-2" style="font-size: 1.2rem;">
+                                {{ $colis->code_suivi }}
+                            </span>
                         </div>
+                        <hr>
+                        <strong><i class="fas fa-user mr-1"></i> Expéditeur</strong>
+                        <p class="text-muted">
+                            {{ $colis->nom_expediteur }}
+                            @if ($colis->telephone_expediteur)
+                                (Tel: {{ $colis->telephone_expediteur }})
+                            @endif
+                        </p>
 
-                        <div class="row invoice-info">
-                            <div class="col-sm-4 invoice-col">
-                                <h5 class="text-secondary border-bottom pb-1">EXPÉDITEUR</h5>
-                                <address>
-                                    <strong>{{ $package->nom_expediteur }}</strong><br>
-                                    Agence de Départ: <b>{{ $package->agence->name ?? 'N/A' }}</b><br>
-                                    Statut: <span class="badge badge-warning">{{ $package->statut }}</span>
-                                </address>
-                            </div>
+                        <strong><i class="fas fa-user-tag mr-1"></i> Destinataire</strong>
+                        <p class="text-muted">{{ $colis->nom_destinataire }} (Tel: {{ $colis->telephone_destinataire }})</p>
 
-                            <div class="col-sm-4 invoice-col border-left border-right text-center">
-                                <h5 class="text-secondary">SUIVI DU COLIS</h5>
-                                <h2 class="text-primary font-weight-bold">{{ $package->code_suivi }}</h2>
-                                <div class="mt-2">
-                                    <small class="text-muted">Scannez ou saisissez ce code pour le traçage</small>
+                        <strong><i class="fas fa-map-marker-alt mr-1"></i> Agence de Départ</strong>
+                        <p class="text-muted">{{ $colis->agence->name ?? 'Agence non définie' }}</p>
+
+                        <strong><i class="fas fa-info-circle mr-1"></i> État Actuel</strong>
+                        <p>
+                            @if ($colis->statut == 'Livré')
+                                <span class="badge badge-success" style="font-size: 0.9rem; padding: 8px;">
+                                    <i class="fas fa-check-circle"></i> Livré
+                                </span>
+                            @elseif($colis->statut == 'En cours' || $colis->statut == 'En transit')
+                                <span class="badge badge-warning" style="font-size: 0.9rem; padding: 8px;">
+                                    <i class="fas fa-truck"></i> {{ $colis->statut }}
+                                </span>
+                            @else
+                                <span class="badge badge-secondary" style="font-size: 0.9rem; padding: 8px;">
+                                    {{ $colis->statut }}
+                                </span>
+                            @endif
+                        </p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="{{ route('packages.pdf', $colis->id_colis) }}"
+                            class="btn btn-secondary btn-block shadow-sm">
+                            <i class="fas fa-print"></i> Télécharger le Reçu PDF
+                        </a>
+                        @if (session('waUrl') || isset($colis))
+                            @php
+                                $message =
+                                    'Bonjour ' .
+                                    $colis->nom_destinataire .
+                                    ', votre colis Transit-Eye (#' .
+                                    $colis->code_suivi .
+                                    ') est prêt. Suivez-le ici : ' .
+                                    route('public.track', $colis->code_suivi);
+                                $waUrl =
+                                    'https://wa.me/237' .
+                                    $colis->telephone_destinataire .
+                                    '?text=' .
+                                    urlencode($message);
+                            @endphp
+
+                            <a href="{{ $waUrl }}" target="_blank" class="btn btn-success btn-block mt-2 shadow-sm">
+                                <i class="fab fa-whatsapp"></i> Envoyer le suivi par WhatsApp
+                            </a>
+                        @endif
+                        <a href="{{ route('packages.index') }}" class="btn btn-default btn-block mt-2">
+                            <i class="fas fa-arrow-left"></i> Retour à la liste
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Colonne de droite : Mise à jour + Historique --}}
+            <div class="col-md-7">
+                {{-- BLOC NOUVEAU : Formulaire de mise à jour rapide --}}
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="card-title"><i class="fas fa-edit mr-2"></i> Mettre à jour le suivi</h3>
+                    </div>
+                    <form action="{{ route('historiques.store') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="colis_id" value="{{ $colis->id_colis }}">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>Nouveau Statut</label>
+                                        <select name="statut" class="form-control select2" required>
+                                            <option value="En attente"
+                                                {{ $colis->statut == 'En attente' ? 'selected' : '' }}>En attente</option>
+                                            <option value="En cours" {{ $colis->statut == 'En cours' ? 'selected' : '' }}>
+                                                En cours</option>
+                                            <option value="En transit"
+                                                {{ $colis->statut == 'En transit' ? 'selected' : '' }}>En transit</option>
+                                            <option value="Arrivé à l'agence"
+                                                {{ $colis->statut == "Arrivé à l'agence" ? 'selected' : '' }}>Arrivé à
+                                                l'agence</option>
+                                            <option value="Livré" {{ $colis->statut == 'Livré' ? 'selected' : '' }}>Livré
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>Commentaire / Lieu</label>
+                                        <input type="text" name="commentaire" class="form-control"
+                                            placeholder="Ex: Arrivé à l'agence de Douala" required>
+                                    </div>
                                 </div>
                             </div>
-
-                            <div class="col-sm-4 invoice-col text-right">
-                                <h5 class="text-secondary border-bottom pb-1">DESTINATAIRE</h5>
-                                <address>
-                                    <strong>{{ $package->nom_destinataire }}</strong><br>
-                                    <i class="fas fa-phone"></i> {{ $package->telephone_destinataire }}<br>
-                                    <b>Date d'envoi:</b>
-                                    {{ \Carbon\Carbon::parse($package->date_envoi)->format('d/m/Y H:i') }}
-                                </address>
-                            </div>
                         </div>
-
-                        <div class="row mt-4">
-                            <div class="col-12 table-responsive">
-                                <table class="table table-bordered table-striped">
-                                    <thead class="thead-dark">
-                                        <tr>
-                                            <th>Description du contenu</th>
-                                            <th>Poids</th>
-                                            <th>Type de Colis</th>
-                                            <th>ID Système</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>{{ $package->description ?? 'Aucune description fournie' }}</td>
-                                            <td><span class="badge badge-info p-2">{{ $package->poids }} kg</span></td>
-                                            <td>{{ $package->type_colis }}</td>
-                                            <td>#{{ $package->id_colis }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="card-footer text-right">
+                            <button type="submit" class="btn btn-primary shadow-sm">
+                                <i class="fas fa-save mr-1"></i> Enregistrer l'étape
+                            </button>
                         </div>
+                    </form>
+                </div>
 
-                        <div class="row no-print mb-3">
-                            <div class="col-12 border-top pt-3">
-                                <h5>Mettre à jour le statut (Agent uniquement) :</h5>
-                                <form action="{{ route('packages.updateStatus', $package->id_colis) }}" method="POST"
-                                    class="d-inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="statut" value="En Transit">
-                                    <button type="submit" class="btn btn-warning btn-sm">En Transit</button>
-                                </form>
-
-                                <form action="{{ route('packages.updateStatus', $package->id_colis) }}" method="POST"
-                                    class="d-inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="statut" value="Arrivé">
-                                    <button type="submit" class="btn btn-primary btn-sm">Arrivé à destination</button>
-                                </form>
-
-                                <form action="{{ route('packages.updateStatus', $package->id_colis) }}" method="POST"
-                                    class="d-inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="statut" value="Livré">
-                                    <button type="submit" class="btn btn-success btn-sm">Livré au destinataire</button>
-                                </form>
-                            </div>
-                        </div>
-
-                        <div class="row no-print mt-4">
-                            <div class="col-12">
-                                <a href="javascript:window.print();" class="btn btn-primary">
-                                    <i class="fas fa-print"></i> Imprimer le Bordereau
-                                </a>
-                                <a href="{{ route('packages.index') }}" class="btn btn-secondary float-right">
-                                    <i class="fas fa-arrow-left"></i> Retour à la gestion
-                                </a>
+                {{-- Historique des Statuts (Timeline) --}}
+                <div class="card shadow">
+                    <div class="card-header bg-light">
+                        <h3 class="card-title text-navy font-weight-bold">
+                            <i class="fas fa-history mr-2"></i> Historique du parcours
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            @forelse($colis->historiques as $historique)
+                                <div>
+                                    <i
+                                        class="fas {{ $historique->statut == 'Livré' ? 'fa-check bg-success' : 'fa-truck bg-info' }}"></i>
+                                    <div class="timeline-item shadow-sm">
+                                        <span class="time"><i class="fas fa-clock"></i>
+                                            {{ $historique->created_at->format('d/m/Y H:i') }}</span>
+                                        <h3 class="timeline-header font-weight-bold">{{ $historique->statut }}</h3>
+                                        <div class="timeline-body text-muted">
+                                            {{ $historique->commentaire }}
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-center py-4">
+                                    <i class="fas fa-info-circle fa-2x text-light mb-2"></i>
+                                    <p class="text-muted">Aucun historique de parcours pour le moment.</p>
+                                </div>
+                            @endforelse
+                            <div>
+                                <i class="fas fa-dot-circle bg-gray"></i>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </section>
+    </div>
 @endsection

@@ -32,7 +32,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="address">Adresse Email / Contact</label>
+                        <label for="address">Adresse Email</label>
                         <input type="text" name="address" class="form-control @error('address') is-invalid @enderror" id="address" value="{{ old('address', $agence->address) }}" required>
                         @error('address')
                             <span class="error invalid-feedback">{{ $message }}</span>

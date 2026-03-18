@@ -9,10 +9,8 @@ class Agency extends Model
 {
     use HasFactory;
 
-    // Laravel cherche par défaut une table "agencies", ce qui est correct ici
     protected $table = 'agencies'; 
 
-    // Liste des colonnes que l'on peut remplir (doit correspondre à phpMyAdmin)
     protected $fillable = [
         'name',
         'city',
@@ -20,4 +18,15 @@ class Agency extends Model
         'latitude',
         'longitude'
     ];
+
+    /**
+     * Relation inverse : Une agence possède plusieurs colis
+     */
+    public function colis()
+    {
+        // On lie l'ID de l'agence à la colonne agence_depart de la table colis
+        return $this->hasMany(Colis::class, 'agence_depart', 'id');
+    }
+
+    public $timestamps = true;
 }

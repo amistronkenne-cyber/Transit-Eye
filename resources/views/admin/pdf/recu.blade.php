@@ -1,59 +1,80 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
-    <meta charset="utf-8">
-    <title>Reçu de Livraison - {{ $colis->code_suivi }}</title>
+    <meta charset="UTF-8">
+    <title>Bordereau d'expédition - {{ $colis->code_suivi }}</title>
     <style>
-        body { font-family: sans-serif; font-size: 14px; }
-        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }
-        .info-section { margin-top: 20px; }
-        .table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        .table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        .footer { margin-top: 50px; text-align: center; font-style: italic; font-size: 12px; }
-        .badge { font-weight: bold; color: #007bff; }
+        body { font-family: 'Helvetica', sans-serif; color: #333; font-size: 12px; margin: 0; padding: 0; }
+        .container { padding: 20px; border: 2px solid #000; margin: 10px; position: relative; }
+        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+        .logo { font-size: 24px; font-weight: bold; color: #004085; text-transform: uppercase; }
+        .section-title { background: #eee; padding: 5px; font-weight: bold; text-transform: uppercase; border: 1px solid #ccc; margin-top: 15px; }
+        .info-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .info-table td { padding: 8px; border: 1px solid #ddd; width: 50%; vertical-align: top; }
+        .qr-section { float: right; text-align: center; width: 140px; margin-top: 20px; }
+        .qr-section img { width: 110px; height: 110px; border: 1px solid #ccc; padding: 5px; background: #fff; }
+        .footer { margin-top: 30px; font-size: 10px; text-align: center; color: #777; border-top: 1px solid #eee; padding-top: 10px; }
+        .signature-box { margin-top: 40px; width: 100%; }
+        .signature { display: inline-block; width: 45%; border-top: 1px solid #000; text-align: center; padding-top: 5px; }
     </style>
 </head>
 <body>
+<div class="container">
     <div class="header">
-        <h1>TRANSIT-EYE</h1>
-        <p>Logistique & Suivi de Colis Interurbain</p>
+        <div class="logo">Transit-Eye Cameroon</div>
+        <div>Service de Transport Interurbain & Logistique</div>
+        <div style="margin-top: 5px;"><strong>BORDEREAU D'EXPÉDITION N° : {{ $colis->code_suivi }}</strong></div>
     </div>
 
-    <div class="info-section">
-        <p><strong>Code de Suivi :</strong> <span class="badge">{{ $colis->code_suivi }}</span></p>
-        <p><strong>Date :</strong> {{ date('d/m/Y H:i') }}</p>
-    </div>
-
-    <table class="table">
+    <table class="info-table">
         <tr>
-            <th colspan="2" style="background-color: #f2f2f2;">INFORMATIONS EXPÉDITION</th>
-        </tr>
-        <tr>
-            <td><strong>Expéditeur :</strong> {{ $colis->nom_expediteur }}</td>
-            <td><strong>Destinataire :</strong> {{ $colis->nom_destinataire }}</td>
-        </tr>
-        <tr>
-            <td><strong>Agence Départ :</strong> {{ $colis->agence?->name ?? 'N/A' }}</td>
-            <td><strong>Téléphone Dest. :</strong> {{ $colis->telephone_destinataire }}</td>
+            <td>
+                <strong>EXPÉDITEUR</strong><br>
+                Nom : {{ $colis->nom_expediteur }}<br>
+                Agence de départ : {{ $colis->agence->nom ?? 'Non définie' }}
+            </td>
+            <td>
+                <strong>DESTINATAIRE</strong><br>
+                Nom : {{ $colis->nom_destinataire }}<br>
+                Téléphone : {{ $colis->telephone_destinataire }}
+            </td>
         </tr>
     </table>
 
-    <table class="table">
+    <div class="section-title">Détails du Colis</div>
+    <table class="info-table">
         <tr>
-            <th>Type de Colis</th>
-            <th>Poids (kg)</th>
-            <th>Statut Initial</th>
-        </tr>
-        <tr>
-            <td>{{ $colis->type_colis }}</td>
-            <td>{{ $colis->poids }} kg</td>
-            <td>{{ $colis->statut }}</td>
+            <td>
+                <strong>Description :</strong> {{ $colis->description ?? 'N/A' }}<br>
+                <strong>Type :</strong> {{ $colis->type_colis ?? 'Standard' }}
+            </td>
+            <td>
+                <strong>Poids :</strong> {{ $colis->poids }} kg<br>
+                <strong>Date d'envoi :</strong> {{ \Carbon\Carbon::parse($colis->date_envoi)->format('d/m/Y') }}
+            </td>
         </tr>
     </table>
 
+    <div style="overflow: hidden; min-height: 150px;">
+        <div style="float: left; width: 60%; margin-top: 20px;">
+            <p><strong>IMPORTANT :</strong><br>
+            Veuillez présenter ce bordereau pour le retrait du colis. 
+            Scannez le code ci-contre pour suivre l'acheminement en temps réel.</p>
+        </div>
+        <div class="qr-section">
+            <img src="data:image/svg+xml;base64,{{ base64_encode($qrcode) }}" alt="QR Code">
+            <div style="font-size: 9px; font-weight: bold; margin-top: 5px;">SCANNER POUR LE SUIVI</div>
+        </div>
+    </div>
+
+    <div class="signature-box">
+        <div class="signature" style="float: left;">Signature Agence</div>
+        <div class="signature" style="float: right;">Signature Client</div>
+    </div>
+    <div style="clear: both;"></div>
     <div class="footer">
-        <p>Merci de nous avoir fait confiance. Présentez ce reçu pour le retrait du colis.</p>
-        <p>Transit-Eye - Système de gestion intelligent</p>
+        Transit-Eye © 2026 - Développé par Kenne Souffo Amstron Dessaïe
     </div>
+</div>
 </body>
 </html>

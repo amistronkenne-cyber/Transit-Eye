@@ -2,42 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Agency; // Assure-toi que c'est bien Package
-use App\Models\Package;  // Assure-toi que c'est bien Agency
+use App\Models\Agency;
+use App\Models\Colis;
+use App\Models\Historique;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Barryvdh\DomPDF\Facade\Pdf; // N'oublie pas d'ajouter l'import en haut !
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class ColisController extends Controller
 {
-    public function index()
+    /**
+     * Liste des colis avec recherche, filtres et chargement des agences.
+     */
+    public function index(Request $request)
     {
-        // Chargement de la relation 'agence' pour éviter les requêtes SQL inutiles
-        $packages = Package::with('agence')->get();
+        // On utilise with('agence') pour que "Non définie" disparaisse de la liste 
+        $query = Colis::with('agence');
 
-        return view('admin.packages.index', compact('packages'));
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('code_suivi', 'like', '%'.$request->search.'%')
+                    ->orWhere('nom_expediteur', 'like', '%'.$request->search.'%')
+                    ->orWhere('nom_destinataire', 'like', '%'.$request->search.'%');
+            });
+        }
+
+        if ($request->filled('statut')) {
+            $query->where('statut', $request->statut);
+        }
+
+        $colis = $query->orderBy('created_at', 'desc')->paginate(10);
+
+        return view('admin.packages.index', compact('colis'));
     }
 
-    public function create()
-    {
-        // On récupère toutes les agences pour le menu déroulant
-        $agencies = Agency::all();
-
-        return view('admin.packages.create', compact('agencies'));
-    }
-
+    /**
+     * Enregistrement d'un nouveau colis et création du premier historique.
+     */
     public function store(Request $request)
     {
         $request->validate([
-            'id_agence' => 'required|exists:agencies,id', // Vérifie que l'agence existe
+            'id_agence' => 'required|exists:agencies,id',
             'nom_expediteur' => 'required|string|max:255',
             'nom_destinataire' => 'required|string|max:255',
-            'telephone_destinataire' => 'required',
+            'telephone_destinataire' => 'required|string',
             'poids' => 'required|numeric',
             'date_envoi' => 'required|date',
         ]);
 
-        Package::create([
-            'agence_depart' => $request->id_agence, // On utilise id_agence venant du form
+        // Création du colis avec les bonnes clés étrangères [cite: 4]
+        $colis = Colis::create([
+            'agence_depart' => $request->id_agence,
             'type_colis' => $request->id_type,
             'description' => $request->description,
             'poids' => $request->poids,
@@ -46,103 +61,106 @@ class ColisController extends Controller
             'nom_destinataire' => $request->nom_destinataire,
             'telephone_destinataire' => $request->telephone_destinataire,
             'statut' => 'En attente',
-            // Le code_suivi doit idéalement être généré automatiquement dans le modèle
+            'code_suivi' => 'TRX-' . strtoupper(bin2hex(random_bytes(4))),
         ]);
 
-        return redirect()->route('packages.index')->with('success', 'Colis enregistré avec succès !');
+        // Création automatique de la première étape de l'historique [cite: 4]
+        Historique::create([
+            'id_colis' => $colis->id_colis,
+            'statut' => 'En attente',
+            'commentaire' => 'Colis enregistré à l\'agence de départ.',
+        ]);
+
+        return redirect()->route('packages.show', $colis->id_colis)
+            ->with('success', 'Colis enregistré avec succès !');
     }
 
+    /**
+     * Détails d'un colis avec sa Timeline.
+     */
+    public function show($id)
+    {
+        $colis = Colis::with(['agence', 'historiques' => function ($q) {
+            $q->orderBy('created_at', 'desc');
+        }])
+            ->where('id_colis', $id)
+            ->firstOrFail();
+
+        return view('admin.packages.show', compact('colis'));
+    }
+
+    /**
+     * Génération du reçu PDF avec QR Code SVG (Sans Imagick).
+     */
+    public function generatePDF($id)
+    {
+        // On charge l'agence pour éviter "Non définie" sur le reçu 
+        $colis = Colis::with('agence')->where('id_colis', $id)->firstOrFail();
+
+        $urlSuivi = route('public.track', $colis->code_suivi);
+        
+        // Génération en format SVG pour la compatibilité XAMPP 
+        $qrcode = QrCode::size(150)->margin(1)->generate($urlSuivi);
+
+        $pdf = Pdf::loadView('admin.pdf.recu', compact('colis', 'qrcode'));
+        
+        // Option pour forcer le support des images/svg si nécessaire
+        $pdf->setOption(['isRemoteEnabled' => true, 'isHtml5ParserEnabled' => true]);
+
+        return $pdf->download('recu-' . $colis->code_suivi . '.pdf');
+    }
+
+    /**
+     * Formulaire d'édition.
+     */
     public function edit($id)
     {
-        $package = Package::findOrFail($id);
+        $package = Colis::where('id_colis', $id)->firstOrFail();
         $agencies = Agency::all();
 
         return view('admin.packages.edit', compact('package', 'agencies'));
     }
 
+    /**
+     * Mise à jour du colis et ajout à l'historique si le statut change.
+     */
     public function update(Request $request, $id)
     {
-        $package = Package::findOrFail($id);
+        $package = Colis::where('id_colis', $id)->firstOrFail();
 
         $request->validate([
             'id_agence' => 'required|exists:agencies,id',
-            'poids' => 'required|numeric',
             'statut' => 'required',
-            'nom_expediteur' => 'required|string|max:255',
-            'nom_destinataire' => 'required|string|max:255',
         ]);
 
-        // On harmonise l'id_agence avec la colonne de la base de données
+        $oldStatus = $package->statut;
+
         $data = $request->all();
-        if ($request->has('id_agence')) {
-            $data['agence_depart'] = $request->id_agence;
-        }
+        $data['agence_depart'] = $request->id_agence;
+        unset($data['id_agence']);
 
         $package->update($data);
 
-        return redirect()->route('packages.index')->with('success', 'Le colis a été mis à jour avec succès !');
-    }
-
-    public function destroy($id)
-    {
-        $package = Package::findOrFail($id);
-        $package->delete();
-
-        return redirect()->route('packages.index')->with('success', 'Le colis a été supprimé.');
-    }
-
-    public function show($id)
-    {
-        $package = Package::with('agence')->findOrFail($id);
-
-        return view('admin.packages.show', compact('package'));
-    }
-
-    // --- SECTION TRACKING PUBLIC ---
-
-    public function trackingPage()
-    {
-        return view('tracking.index');
-    }
-
-    public function trackColis(Request $request)
-    {
-        $request->validate(['code_suivi' => 'required']);
-
-        $package = Package::where('code_suivi', $request->code_suivi)->first();
-
-        if (! $package) {
-            return redirect()->back()->with('error', 'Désolé, ce code de suivi ne correspond à aucun colis.');
+        // Historisation automatique en cas de changement de statut [cite: 4]
+        if ($oldStatus != $request->statut) {
+            Historique::create([
+                'id_colis' => $package->id_colis,
+                'statut' => $request->statut,
+                'commentaire' => 'Mise à jour automatique du statut.',
+            ]);
         }
 
-        return view('tracking.result', compact('package'));
+        return redirect()->route('packages.index')->with('success', 'Colis mis à jour !');
     }
 
-    public function updateStatus(Request $request, $id)
+    /**
+     * Suppression d'un colis.
+     */
+    public function destroy($id)
     {
-        // 1. Validation
-        $request->validate([
-            'statut' => 'required|in:En attente,En transit,Arrivé,Livré,Annulé',
-        ]);
+        $package = Colis::where('id_colis', $id)->firstOrFail();
+        $package->delete();
 
-        // 2. Mise à jour (on utilise id_colis car c'est ta clé primaire)
-        $colis = \App\Models\Colis::where('id_colis', $id)->firstOrFail();
-        $colis->update([
-            'statut' => $request->statut,
-        ]);
-
-        // 3. Retour avec message de succès
-        return back()->with('success', "Le statut du colis {$colis->code_suivi} est maintenant : {$request->statut}");
-    }
-
-    public function generatePDF($id)
-    {
-        $colis = \App\Models\Colis::where('id_colis', $id)->firstOrFail();
-
-        // On charge la vue et on lui passe les données du colis
-        $pdf = Pdf::loadView('admin.pdf.recu', compact('colis'));
-
-        // Télécharger le fichier PDF avec un nom dynamique
-        return $pdf->download('recu-colis-'.$colis->code_suivi.'.pdf');
+        return redirect()->route('packages.index')->with('success', 'Colis supprimé.');
     }
 }
