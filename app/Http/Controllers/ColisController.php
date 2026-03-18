@@ -16,7 +16,7 @@ class ColisController extends Controller
      */
     public function index(Request $request)
     {
-        // On utilise with('agence') pour que "Non définie" disparaisse de la liste 
+        // On utilise with('agence') pour que "Non définie" disparaisse de la liste
         $query = Colis::with('agence');
 
         if ($request->filled('search')) {
@@ -61,7 +61,7 @@ class ColisController extends Controller
             'nom_destinataire' => $request->nom_destinataire,
             'telephone_destinataire' => $request->telephone_destinataire,
             'statut' => 'En attente',
-            'code_suivi' => 'TRX-' . strtoupper(bin2hex(random_bytes(4))),
+            'code_suivi' => 'TRX-'.strtoupper(bin2hex(random_bytes(4))),
         ]);
 
         // Création automatique de la première étape de l'historique [cite: 4]
@@ -73,6 +73,19 @@ class ColisController extends Controller
 
         return redirect()->route('packages.show', $colis->id_colis)
             ->with('success', 'Colis enregistré avec succès !');
+    }
+
+    /**
+     * Affiche le formulaire de création d'un nouveau colis.
+     */
+    public function create()
+    {
+        // On récupère toutes les agences pour que l'utilisateur puisse choisir
+        // l'agence de départ dans une liste déroulante (le champ "name" que nous avons corrigé)
+        $agencies = \App\Models\Agency::all();
+
+        // On retourne la vue du formulaire
+        return view('admin.packages.create', compact('agencies'));
     }
 
     /**
@@ -94,20 +107,20 @@ class ColisController extends Controller
      */
     public function generatePDF($id)
     {
-        // On charge l'agence pour éviter "Non définie" sur le reçu 
+        // On charge l'agence pour éviter "Non définie" sur le reçu
         $colis = Colis::with('agence')->where('id_colis', $id)->firstOrFail();
 
         $urlSuivi = route('public.track', $colis->code_suivi);
-        
-        // Génération en format SVG pour la compatibilité XAMPP 
+
+        // Génération en format SVG pour la compatibilité XAMPP
         $qrcode = QrCode::size(150)->margin(1)->generate($urlSuivi);
 
         $pdf = Pdf::loadView('admin.pdf.recu', compact('colis', 'qrcode'));
-        
+
         // Option pour forcer le support des images/svg si nécessaire
         $pdf->setOption(['isRemoteEnabled' => true, 'isHtml5ParserEnabled' => true]);
 
-        return $pdf->download('recu-' . $colis->code_suivi . '.pdf');
+        return $pdf->download('recu-'.$colis->code_suivi.'.pdf');
     }
 
     /**
@@ -162,5 +175,23 @@ class ColisController extends Controller
         $package->delete();
 
         return redirect()->route('packages.index')->with('success', 'Colis supprimé.');
+    }
+
+    public function trackPublic(Request $request)
+    {
+        $code = $request->input('tracking_code');
+
+        // On cherche le colis avec son agence associée
+        $colis = \App\Models\Colis::with('agence')
+            ->where('code_suivi', $code)
+            ->first();
+
+        if (! $colis) {
+            // Si le code est mauvais, on revient en arrière avec un message d'erreur
+            return back()->with('error', 'Désolé, aucun colis ne correspond à ce code.');
+        }
+
+        // Si trouvé, on affiche la vue que tu as déjà créée
+        return view('public.tracking', compact('colis'));
     }
 }

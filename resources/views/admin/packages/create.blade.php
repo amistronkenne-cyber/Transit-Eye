@@ -1,121 +1,87 @@
-@extends('layouts.admin')
+@extends('layouts.admin') @section('content')
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0" style="background: #1a202c; color: white; border-radius: 15px;">
+                <div class="card-header bg-transparent border-secondary py-3">
+                    <h4 class="mb-0 fw-bold text-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Enregistrer un nouveau colis
+                    </h4>
+                </div>
+                
+                <div class="card-body p-4">
+                    <form action="{{ route('packages.store') }}" method="POST">
+                        @csrf
+                        
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3" style="background: #2d3748;">
+                                    <h6 class="text-uppercase small fw-bold mb-3 text-secondary">Coordoonées Clients</h6>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label small">Nom de l'expéditeur</label>
+                                        <input type="text" name="nom_expediteur" class="form-control bg-dark text-white border-secondary" required placeholder="Nom complet">
+                                    </div>
 
-@section('content')
-    <div class="card card-success">
-        <div class="card-header">
-            <h3 class="card-title">Enregistrer une nouvelle expédition - Transit-Eye</h3>
+                                    <div class="mb-3">
+                                        <label class="form-label small">Nom du destinataire</label>
+                                        <input type="text" name="nom_destinataire" class="form-control bg-dark text-white border-secondary" required>
+                                    </div>
+
+                                    <div class="mb-0">
+                                        <label class="form-label small">Téléphone Destinataire</label>
+                                        <input type="tel" name="telephone_destinataire" class="form-control bg-dark text-white border-secondary" required placeholder="Ex: 6xx xxx xxx">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3" style="background: #2d3748;">
+                                    <h6 class="text-uppercase small fw-bold mb-3 text-secondary">Détails de l'envoi</h6>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label small">Agence de départ</label>
+                                        <select name="agence_id" class="form-select bg-dark text-white border-secondary" required>
+                                            <option value="">Sélectionner l'agence...</option>
+                                            @foreach($agencies as $agency)
+                                                <option value="{{ $agency->id }}">{{ $agency->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-7 mb-3">
+                                            <label class="form-label small">Type de colis</label>
+                                            <select name="type_colis" class="form-select bg-dark text-white border-secondary">
+                                                <option value="Standard">📦 Standard</option>
+                                                <option value="Fragile">⚠️ Fragile</option>
+                                                <option value="Express">⚡ Express</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-5 mb-3">
+                                            <label class="form-label small">Poids (kg)</label>
+                                            <input type="number" step="0.1" name="poids" class="form-control bg-dark text-white border-secondary" placeholder="0.0">
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-0">
+                                        <label class="form-label small">Description du contenu</label>
+                                        <textarea name="description" rows="1" class="form-control bg-dark text-white border-secondary" placeholder="Ex: Habits, Documents..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex justify-content-end">
+                            <a href="{{ route('packages.index') }}" class="btn btn-outline-secondary me-2 px-4">Annuler</a>
+                            <button type="submit" class="btn btn-primary px-5 fw-bold">
+                                <i class="fas fa-save me-2"></i>Valider l'enregistrement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
-
-        {{-- Affichage des erreurs de validation --}}
-        @if ($errors->any())
-            <div class="alert alert-danger mt-3 mx-3">
-                <strong>Attention !</strong> Le colis n'a pas pu être enregistré :
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <form action="{{ route('packages.store') }}" method="POST">
-            @csrf
-            <div class="card-body">
-                {{-- SECTION 1 : INFORMATIONS DE SUIVI ET AGENCE --}}
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Code de Suivi</label>
-                            <input type="text" class="form-control" value="Génération automatique..." readonly
-                                style="background-color: #e9ecef;">
-                            <small class="text-muted">Le code unique (ex: TE-2026-XXXX) sera créé à la validation.</small>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Agence de départ</label>
-                            <select name="id_agence" class="form-control" required>
-                                <option value="">-- Choisir une agence --</option>
-                                @foreach ($agencies as $agency)
-                                    <option value="{{ $agency->id }}">{{ $agency->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <hr> {{-- Séparateur visuel --}}
-
-                {{-- SECTION 2 : EXPÉDITEUR ET DESTINATAIRE --}}
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label><i class="fas fa-user"></i> Nom de l'Expéditeur</label>
-                            <input type="text" name="nom_expediteur" class="form-control" placeholder="Nom complet de l'envoyeur" required>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label><i class="fas fa-user-tag"></i> Nom du Destinataire</label>
-                            <input type="text" name="nom_destinataire" class="form-control" placeholder="Nom complet du receveur" required>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label><i class="fas fa-phone"></i> Téléphone du Destinataire</label>
-                            <input type="text" name="telephone_destinataire" class="form-control" placeholder="+237 ..." required>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label><i class="fas fa-calendar-alt"></i> Date d'envoi</label>
-                            <input type="datetime-local" name="date_envoi" class="form-control"
-                                value="{{ date('Y-m-d\TH:i') }}">
-                        </div>
-                    </div>
-                </div>
-
-                <hr> {{-- Séparateur visuel --}}
-
-                {{-- SECTION 3 : DÉTAILS DU COLIS --}}
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Type de colis</label>
-                            <select name="id_type" class="form-control" required>
-                                <option value="">-- Choisir le type --</option>
-                                <option value="1">Document / Lettre</option>
-                                <option value="2">Colis standard</option>
-                                <option value="3">Fragile</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Poids (kg)</label>
-                            <input type="number" step="0.01" name="poids" class="form-control" placeholder="0.00"
-                                required>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>Description du contenu</label>
-                    <textarea name="description" class="form-control" rows="3" placeholder="Détails sur le contenu du colis..."></textarea>
-                </div>
-            </div>
-
-            <div class="card-footer">
-                <button type="submit" class="btn btn-success">
-                    <i class="fas fa-check"></i> Valider l'expédition
-                </button>
-                <a href="{{ route('packages.index') }}" class="btn btn-default float-right">Annuler</a>
-            </div>
-        </form>
     </div>
+</div>
 @endsection

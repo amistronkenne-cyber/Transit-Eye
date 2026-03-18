@@ -6,47 +6,54 @@ use App\Http\Controllers\ColisController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\HistoriqueController;
+use App\Http\Controllers\PublicController;
 
-// --- ACCUEIL & AUTHENTIFICATION ---
-Route::get('/', fn() => view('welcome'));
+// --- 1. ACCUEIL & AUTHENTIFICATION ---
+Route::get('/', function () {
+    return view('welcome');
+})->name('home');
+
 require __DIR__.'/auth.php';
 
-// --- ESPACE ADMINISTRATION (Protégé par prefix admin) ---
-Route::prefix('admin')->group(function () {
+// --- 2. ESPACE ADMINISTRATION (Protégé par 'auth' et préfixe 'admin') ---
+Route::middleware('auth')->prefix('admin')->group(function () {
     
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
 
-    // AGENCES (Gère index, create, store, show, edit, update, destroy automatiquement)
+    // AGENCES
     Route::resource('agences', AgencyController::class);
 
-    // COLIS (Gère toutes les routes CRUD sous le nom 'packages')
+    // COLIS (On garde 'packages' pour tes vues existantes)
     Route::resource('colis', ColisController::class)->names('packages');
     
     // Actions spécifiques aux colis
     Route::patch('/colis/{id}/status', [ColisController::class, 'updateStatus'])->name('packages.updateStatus');
+    Route::get('/colis/{id}/pdf', [ColisController::class, 'generatePDF'])->name('packages.pdf');
 
     // INCIDENTS
     Route::get('/incidents/create/{id_colis}', [IncidentController::class, 'create'])->name('incidents.create');
     Route::post('/incidents/store', [IncidentController::class, 'store'])->name('incidents.store');
+
+    // HISTORIQUES
+    Route::post('/historiques', [HistoriqueController::class, 'store'])->name('historiques.store');
 });
 
-// --- SUIVI CLIENT (Public) ---
+// --- 3. SUIVI CLIENT (Public) ---
+// Utilise un seul nom cohérent pour éviter les erreurs "Route not found"
 Route::controller(ColisController::class)->group(function () {
-    Route::get('/suivi', 'trackingPage')->name('tracking.search');
-    Route::post('/suivi/resultat', 'trackColis')->name('tracking.result');
+    // Cette route est celle appelée par ton formulaire sur l'accueil
+    Route::get('/tracking/search', 'trackPublic')->name('tracking.search');
 });
 
-//--- PDF
-Route::get('/admin/colis/{id}/pdf', [ColisController::class, 'generatePDF'])->name('packages.pdf');
+// Scan direct QR Code (ex: transit-eye.cm/track/TE-2026-XXXX)
+Route::get('/track/{code}', [PublicController::class, 'track'])->name('public.track');
 
- // --- HISTORIQUES DES COLIS
-Route::post('/admin/historiques', [HistoriqueController::class, 'store'])->name('historiques.store');
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 
-// Route pour le scan direct (ex: transit-eye.cm/track/ABC123)
-Route::get('/track/{code}', [App\Http\Controllers\PublicController::class, 'track'])->name('public.track');
-
-// Route pour le formulaire de recherche manuelle
-Route::post('/track/search', function (Illuminate\Http\Request $request) {
-    return redirect()->route('public.track', $request->code_suivi);
-})->name('public.search');
+Route::get('/logout', function () {
+    Auth::logout();
+    Session::flush();
+    return redirect('/');
+});
