@@ -31,7 +31,7 @@
             <td>
                 <strong>EXPÉDITEUR</strong><br>
                 Nom : {{ $colis->nom_expediteur }}<br>
-                Agence de départ : {{ $colis->agence->nom ?? 'Non définie' }}
+                Agence de départ : {{ $colis->agence->name ?? 'Non définie' }}
             </td>
             <td>
                 <strong>DESTINATAIRE</strong><br>

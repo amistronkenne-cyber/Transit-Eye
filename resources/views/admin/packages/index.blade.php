@@ -97,8 +97,7 @@
                                             {{-- Agence --}}
                                             <td class="align-middle text-muted">
                                                 <i class="fas fa-map-marker-alt mr-1"></i>
-                                                {{-- On remplace 'nom_agence' par 'nom' --}}
-                                                ID: {{ $package->agence_depart }}
+                                                {{ $package->agence->name ?? 'Non définie' }}
                                             </td>
 
                                             {{-- Poids --}}
