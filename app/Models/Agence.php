@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Package;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Agency extends Model
+class Agence extends Model
 {
     use HasFactory;
 
@@ -16,7 +17,8 @@ class Agency extends Model
         'city',
         'address',
         'latitude',
-        'longitude'
+        'longitude',
+        'phone'
     ];
 
     /**
@@ -25,7 +27,7 @@ class Agency extends Model
     public function colis()
     {
         // On lie l'ID de l'agence à la colonne agence_depart de la table colis
-        return $this->hasMany(Colis::class, 'agence_depart', 'id');
+        return $this->hasMany(Package::class, 'agence_depart', 'id');
     }
 
     public $timestamps = true;

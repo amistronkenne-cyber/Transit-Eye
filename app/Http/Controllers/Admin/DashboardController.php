@@ -3,29 +3,67 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Agency;
-use App\Models\Colis; // Assure-toi que ton modèle Colis s'appelle bien comme ça
+use App\Models\Agence;
+use App\Models\Package; // On garde Package car c'est le nom de ton fichier Model
+use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
     /**
-     * Affiche les statistiques sur le tableau de bord.
+     * Affiche les statistiques et les activités récentes sur le tableau de bord.
      */
-    public function index()
+    public function index(): View
     {
-        // On compte les agences (table: agencies)
-        $totalAgences = Agency::count();
+        // 1. Comptages globaux
+        // Utilisation de count() directement pour la performance
+        $countAgences = Agence::count();
+        $countColis = Package::count();
 
-        // On compte le total des colis (table: colis)
-        $totalColis = \App\Models\Colis::count();
+        // 2. Statistiques par statut
+        // On s'assure que les chaînes de caractères correspondent exactement à tes ENUM/Statuts en base
+        $countEnTransit = Package::where('statut', 'En transit')->count();
+        $countLivres = Package::where('statut', 'Livré')->count();
+        $countEnAttente = Package::where('statut', 'En attente')->count();
 
-        // On utilise 'statut' car c'est le nom exact dans ta base de données
-        $enTransit = \App\Models\Colis::where('statut', 'En transit')->count();
-        $livres = \App\Models\Colis::where('statut', 'Livré')->count();
+        // 3. Indicateur de performance (Kpis)
+        $tauxLivraison = $countColis > 0 
+            ? round(($countLivres / $countColis) * 100, 1) 
+            : 0;
 
-        // Données pour le graphique
-        $chartData = [$enTransit, $livres];
+        // 4. Activités récentes (Eager Loading de la relation 'agence')
+        // Rappel : La relation dans Package.php doit s'appeler 'agence'
+        $recentPackages = Package::with('agence')
+            ->latest()
+            ->limit(5)
+            ->get();
 
-        return view('admin.dashboard', compact('totalAgences', 'totalColis', 'enTransit', 'livres', 'chartData'));
+        // 5. Données pour Chart.js (Dashboard AdminLTE)
+        $chartData = [
+            'labels' => ['En transit', 'Livré', 'En attente'],
+            'values' => [$countEnTransit, $countLivres, $countEnAttente]
+        ];
+
+        return view('admin.dashboard', compact(
+            'countAgences',
+            'countColis',
+            'countEnTransit',
+            'countLivres',
+            'countEnAttente',
+            'tauxLivraison',
+            'recentPackages',
+            'chartData'
+        ));
+    }
+
+    /**
+     * Affiche la liste des notifications de l'utilisateur connecté.
+     */
+    public function notifications(): View
+    {
+        $notifications = Auth::user()->notifications()->paginate(15);
+
+        // Assure-toi que le dossier existe : resources/views/admin/notifications/index.blade.php
+        return view('admin.notifications.index', compact('notifications'));
     }
 }

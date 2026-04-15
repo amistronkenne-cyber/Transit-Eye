@@ -17,6 +17,14 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            
+            // --- AJOUTS POUR TRANSIT-EYE ---
+            // Clé étrangère vers la table agencies
+            $table->foreignId('agency_id')->nullable()->constrained('agencies')->onDelete('set null');
+            $table->string('role')->default('user'); // agent, admin, user
+            $table->string('phone')->nullable();
+            // -------------------------------
+
             $table->rememberToken();
             $table->timestamps();
         });

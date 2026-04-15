@@ -3,200 +3,186 @@
 @section('page_title', 'Gestion des Colis')
 
 @section('content')
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-12">
-                <div class="card shadow-sm">
-                    {{-- Header --}}
-                    <div class="card-header bg-navy d-flex align-items-center">
-                        <h3 class="card-title"><i class="fas fa-boxes mr-2"></i> Liste des Colis en Transit</h3>
-                        <div class="card-tools ml-auto">
-                            <a href="{{ route('packages.create') }}" class="btn btn-success btn-sm shadow-sm">
-                                <i class="fas fa-plus-circle"></i> Nouveau Colis
+<div class="container-fluid pt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; overflow: hidden;">
+                
+                {{-- Header Premium --}}
+                <div class="card-header bg-white py-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h3 class="card-title text-dark font-weight-bold" style="font-size: 1.5rem;">
+                                <i class="fas fa-boxes text-primary mr-2"></i> Gestion et suivi en temps réel des colis
+                            </h3>
+                        </div>
+                        <div class="card-tools">
+                            <a href="{{ route('admin.packages.create') }}" class="btn btn-primary px-4 shadow-sm" style="border-radius: 8px;">
+                                <i class="fas fa-plus-circle mr-2"></i> Nouveau Colis
                             </a>
                         </div>
                     </div>
+                </div>
 
-                    {{-- Notifications --}}
-                    @if (session('success'))
-                        <div class="alert alert-success alert-dismissible fade show m-3">
-                            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-                            <h5><i class="icon fas fa-check"></i> Succès !</h5>
-                            {{ session('success') }}
-                        </div>
-                    @endif
-
-                    <div class="card-body p-0">
-                        {{-- Filtres --}}
-                        <div class="p-3 border-bottom bg-light">
-                            <form action="{{ route('packages.index') }}" method="GET" class="row gx-2">
-                                <div class="col-md-5 mb-2 mb-md-0">
-                                    <div class="input-group">
-                                        <div class="input-group-prepend">
-                                            <span class="input-group-text"><i class="fas fa-search"></i></span>
-                                        </div>
-                                        <input type="text" name="search" class="form-control"
-                                            placeholder="Code suivi, expéditeur ou destinataire..."
-                                            value="{{ request('search') }}">
+                <div class="card-body p-0">
+                    {{-- Filtres Avancés --}}
+                    <div class="px-4 py-3 bg-light-gray border-bottom">
+                        <form action="{{ route('admin.packages.index') }}" method="GET" class="row align-items-end">
+                            <div class="col-md-5">
+                                <label class="small font-weight-bold text-muted">RECHERCHE RAPIDE</label>
+                                <div class="input-group border-0 shadow-sm" style="border-radius: 8px; overflow: hidden;">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text bg-white border-0"><i class="fas fa-search text-muted"></i></span>
                                     </div>
+                                    <input type="text" name="search" class="form-control border-0" 
+                                           placeholder="Code, Expéditeur, Destinataire..." value="{{ request('search') }}">
                                 </div>
-                                <div class="col-md-4 mb-2 mb-md-0">
-                                    <select name="statut" class="form-control">
-                                        <option value="">Tous les statuts</option>
-                                        @foreach (['En attente', 'En transit', 'Arrivé', 'Livré', 'Annulé'] as $st)
-                                            <option value="{{ $st }}"
-                                                {{ request('statut') == $st ? 'selected' : '' }}>{{ $st }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <button type="submit" class="btn btn-primary btn-block shadow-sm">
-                                        <i class="fas fa-filter"></i> Filtrer les résultats
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-
-                        {{-- Tableau --}}
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped text-nowrap mb-0">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th class="border-top-0">Code Suivi</th>
-                                        <th class="border-top-0">Expéditeur & Destinataire</th>
-                                        <th class="border-top-0">Agence Départ</th>
-                                        <th class="border-top-0">Poids</th>
-                                        <th class="border-top-0" style="width: 200px">Statut (MàJ)</th>
-                                        <th class="border-top-0 text-center">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($colis as $package)
-                                        <tr>
-                                            {{-- Code Suivi --}}
-                                            <td class="align-middle">
-                                                <span class="badge badge-dark p-2"
-                                                    style="font-size: 0.9rem; letter-spacing: 0.5px;">
-                                                    <i class="fas fa-barcode mr-1"></i> {{ $package->code_suivi }}
-                                                </span>
-                                            </td>
-
-                                            {{-- Clients --}}
-                                            <td class="align-middle">
-                                                <div class="d-flex flex-column">
-                                                    <span class="text-sm"><strong><i
-                                                                class="fas fa-user-arrow-up text-muted mr-1"></i>De:</strong>
-                                                        {{ $package->nom_expediteur }}</span>
-                                                    <span class="text-sm text-primary"><strong><i
-                                                                class="fas fa-user-arrow-down mr-1"></i>À:</strong>
-                                                        {{ $package->nom_destinataire }}</span>
-                                                </div>
-                                            </td>
-
-                                            {{-- Agence --}}
-                                            <td class="align-middle text-muted">
-                                                <i class="fas fa-map-marker-alt mr-1"></i>
-                                                {{ $package->agence->name ?? 'Non définie' }}
-                                            </td>
-
-                                            {{-- Poids --}}
-                                            <td class="align-middle">
-                                                <span class="badge badge-light border font-weight-bold">
-                                                    {{ $package->poids }} kg
-                                                </span>
-                                            </td>
-
-                                            {{-- Statut Auto-Submit --}}
-                                            <td class="align-middle">
-                                                <form action="{{ route('packages.updateStatus', $package->id_colis) }}"
-                                                    method="POST">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <select name="statut" onchange="this.form.submit()"
-                                                        class="form-control form-control-sm font-weight-bold 
-                                                        {{ $package->statut == 'Livré'
-                                                            ? 'text-success border-success'
-                                                            : ($package->statut == 'En transit'
-                                                                ? 'text-warning border-warning'
-                                                                : ($package->statut == 'Annulé'
-                                                                    ? 'text-danger border-danger'
-                                                                    : 'text-primary border-primary')) }}">
-
-                                                        <option value="En attente"
-                                                            {{ $package->statut == 'En attente' ? 'selected' : '' }}>🕒 En
-                                                            attente</option>
-                                                        <option value="En transit"
-                                                            {{ $package->statut == 'En transit' ? 'selected' : '' }}>🚚 En
-                                                            transit</option>
-                                                        <option value="Arrivé"
-                                                            {{ $package->statut == 'Arrivé' ? 'selected' : '' }}>📍 Arrivé
-                                                        </option>
-                                                        <option value="Livré"
-                                                            {{ $package->statut == 'Livré' ? 'selected' : '' }}>✅ Livré
-                                                        </option>
-                                                        <option value="Annulé"
-                                                            {{ $package->statut == 'Annulé' ? 'selected' : '' }}>❌ Annulé
-                                                        </option>
-                                                    </select>
-                                                </form>
-                                            </td>
-
-                                            {{-- Actions --}}
-                                            <td class="text-center align-middle">
-                                                <div class="btn-group shadow-sm">
-                                                    <a href="{{ route('packages.pdf', $package->id_colis) }}"
-                                                        class="btn btn-default btn-sm" title="Reçu PDF">
-                                                        <i class="fas fa-file-pdf text-danger"></i>
-                                                    </a>
-                                                    <a href="{{ route('packages.show', $package->id_colis) }}"
-                                                        class="btn btn-default btn-sm" title="Voir">
-                                                        <i class="fas fa-eye text-info"></i>
-                                                    </a>
-                                                    <a href="{{ route('packages.edit', $package->id_colis) }}"
-                                                        class="btn btn-default btn-sm" title="Modifier">
-                                                        <i class="fas fa-edit text-warning"></i>
-                                                    </a>
-                                                    <form action="{{ route('packages.destroy', $package->id_colis) }}"
-                                                        method="POST" class="d-inline"
-                                                        onsubmit="return confirm('Confirmer la suppression définitive ?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="btn btn-default btn-sm"
-                                                            title="Supprimer">
-                                                            <i class="fas fa-trash text-danger"></i>
-                                                        </button>
-                                                    </form>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="6" class="text-center py-5">
-                                                <div class="text-muted">
-                                                    <i class="fas fa-box-open fa-4x mb-3 text-light"></i>
-                                                    <p class="h5">Aucun colis correspondant</p>
-                                                    <p class="text-sm">Essayez de modifier vos filtres ou créez un nouveau
-                                                        colis.</p>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small font-weight-bold text-muted">FILTRER PAR STATUT</label>
+                                <select name="statut" class="form-control border-0 shadow-sm" style="border-radius: 8px;">
+                                    <option value="">Tous les statuts</option>
+                                    @foreach (['En attente', 'En transit', 'Arrivé', 'Livré', 'Annulé'] as $st)
+                                        <option value="{{ $st }}" {{ request('statut') == $st ? 'selected' : '' }}>{{ $st }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-dark btn-block shadow-sm" style="border-radius: 8px; height: calc(2.25rem + 2px);">
+                                    <i class="fas fa-sliders-h mr-2"></i> Appliquer
+                                </button>
+                            </div>
+                        </form>
                     </div>
 
-                    {{-- Pagination --}}
-                    @if ($colis->hasPages())
-                        <div class="card-footer bg-white border-top">
-                            <div class="d-flex justify-content-center">
-                                {!! $colis->appends(request()->query())->links() !!}
-                            </div>
-                        </div>
-                    @endif
+                    {{-- Tableau de Bord des Colis --}}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-white">
+                                <tr class="text-muted small text-uppercase">
+                                    <th class="border-0 pl-4 py-3">Identifiant</th>
+                                    <th class="border-0 py-3">Expédition (Flux)</th>
+                                    <th class="border-0 py-3">Agence Relais</th>
+                                    <th class="border-0 py-3 text-center">Poids</th>
+                                    <th class="border-0 py-3">État Actuel</th>
+                                    <th class="border-0 py-3 text-center pr-4">Actions & Documents</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($colis as $package)
+                                <tr style="transition: all 0.2s;">
+                                    <td class="pl-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light p-2 rounded mr-3 text-primary">
+                                                <i class="fas fa-barcode"></i>
+                                            </div>
+                                            <div>
+                                                <span class="d-block font-weight-bold text-dark">{{ $package->code_suivi }}</span>
+                                                <small class="text-muted">{{ $package->created_at->format('d/m/Y') }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            {{-- Section Expéditeur avec Téléphone --}}
+                                            <div class="d-flex align-items-start mb-1">
+                                                <i class="fas fa-circle text-success mt-1 mr-2" style="font-size: 6px;"></i>
+                                                <div class="d-flex flex-column">
+                                                    <span class="text-dark font-weight-600" style="line-height: 1.2;">{{ $package->nom_expediteur }}</span>
+                                                    <small class="text-muted" style="font-size: 0.75rem;">
+                                                        <i class="fas fa-phone-alt mr-1" style="font-size: 9px;"></i> {{ $package->telephone_expediteur ?? 'N/A' }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            {{-- Flèche de transit --}}
+                                            <div class="d-flex align-items-center mt-1">
+                                                <i class="fas fa-long-arrow-alt-right text-muted mx-2"></i>
+                                                <span class="text-primary" style="font-weight: 500;">{{ $package->nom_destinataire }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <td class="text-muted font-weight-light">
+                                        <i class="fas fa-map-marker-alt text-danger mr-1 small"></i>
+                                        {{ $package->agence->name ?? 'Siège Douala' }}
+                                    </td>
+
+                                    <td class="text-center">
+                                        <span class="badge badge-light border text-dark font-weight-normal px-3 py-2" style="border-radius: 20px;">
+                                            {{ $package->poids }} kg
+                                        </span>
+                                    </td>
+
+                                    <td style="min-width: 160px;">
+                                        <form action="{{ route('admin.packages.update', $package->id_colis) }}" method="POST">
+                                            @csrf @method('PATCH')
+                                            <select name="statut" onchange="this.form.submit()" 
+                                                class="form-control form-control-sm border-0 shadow-none font-weight-bold
+                                                {{ $package->statut == 'Livré' ? 'text-success' : ($package->statut == 'Annulé' ? 'text-danger' : 'text-warning') }}"
+                                                style="background: transparent; cursor: pointer;">
+                                                @foreach(['En attente', 'En transit', 'Arrivé', 'Livré', 'Annulé'] as $opt)
+                                                    <option value="{{ $opt }}" {{ $package->statut == $opt ? 'selected' : '' }}>
+                                                        ● {{ $opt }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </form>
+                                    </td>
+
+                                    <td class="text-center pr-4">
+                                        <div class="btn-group">
+                                            <a href="{{ route('admin.packages.pdf', $package->id_colis) }}" 
+                                               class="btn btn-sm btn-white border shadow-sm text-danger mr-1" 
+                                               title="Générer Reçu PDF" target="_blank">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </a>
+                                            
+                                            <a href="{{ route('admin.packages.show', $package->id_colis) }}" class="btn btn-sm btn-white border shadow-sm text-info mr-1">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            
+                                            <a href="{{ route('admin.packages.edit', $package->id_colis) }}" class="btn btn-sm btn-white border shadow-sm text-warning mr-1">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+
+                                            <form action="{{ route('admin.packages.destroy', $package->id_colis) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer définitivement ce colis ?');">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-white border shadow-sm text-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <img src="https://illustrations.popsy.co/gray/box.svg" alt="Vide" style="height: 150px;" class="mb-3 opacity-50">
+                                        <p class="h5 text-muted font-weight-light">Aucun mouvement logistique enregistré.</p>
+                                    </td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
+
+                @if ($colis->hasPages())
+                <div class="card-footer bg-white border-top-0 py-4 d-flex justify-content-center">
+                    {!! $colis->appends(request()->query())->links() !!}
+                </div>
+                @endif
             </div>
         </div>
     </div>
+</div>
+
+<style>
+    .bg-light-gray { background-color: #fcfcfc; }
+    .font-weight-600 { font-weight: 600; }
+    .btn-white { background: white; border-radius: 6px; }
+    .btn-white:hover { background: #f8f9fa; }
+    .table tbody tr:hover { background-color: rgba(13, 110, 253, 0.02); }
+</style>
 @endsection

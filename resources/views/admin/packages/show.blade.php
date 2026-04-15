@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('page_title', 'Détails du Colis')
+@section('page_title', 'Détails du Colis ' . $package->code_suivi)
 
 @section('content')
     <div class="container-fluid">
@@ -13,69 +13,74 @@
                     </div>
                     <div class="card-body">
                         <div class="text-center mb-3">
-                            <span class="badge badge-dark p-2" style="font-size: 1.2rem;">
-                                {{ $colis->code_suivi }}
+                            <span class="badge badge-dark p-2" style="font-size: 1.2rem; letter-spacing: 1px;">
+                                <i class="fas fa-barcode mr-2"></i>{{ $package->code_suivi }}
                             </span>
                         </div>
                         <hr>
-                        <strong><i class="fas fa-user mr-1"></i> Expéditeur</strong>
-                        <p class="text-muted">
-                            {{ $colis->nom_expediteur }}
-                            @if ($colis->telephone_expediteur)
-                                (Tel: {{ $colis->telephone_expediteur }})
+                        
+                        <div class="mb-3">
+                            <strong><i class="fas fa-user text-muted mr-1"></i> Expéditeur</strong>
+                            <p class="text-dark mb-1">{{ $package->nom_expediteur }}</p>
+                            @if ($package->telephone_expediteur)
+                                <small class="text-muted"><i class="fas fa-phone-alt mr-1"></i> {{ $package->telephone_expediteur }}</small>
                             @endif
-                        </p>
+                        </div>
 
-                        <strong><i class="fas fa-user-tag mr-1"></i> Destinataire</strong>
-                        <p class="text-muted">{{ $colis->nom_destinataire }} (Tel: {{ $colis->telephone_destinataire }})</p>
+                        <div class="mb-3">
+                            <strong><i class="fas fa-user-tag text-primary mr-1"></i> Destinataire</strong>
+                            <p class="text-dark mb-1">{{ $package->nom_destinataire }}</p>
+                            <small class="text-muted"><i class="fas fa-phone-alt mr-1"></i> {{ $package->telephone_destinataire }}</small>
+                        </div>
 
-                        <strong><i class="fas fa-map-marker-alt mr-1"></i> Agence de Départ</strong>
-                        <p class="text-muted">{{ $colis->agence->name ?? 'Agence non définie' }}</p>
+                        <div class="mb-3">
+                            <strong><i class="fas fa-map-marker-alt text-danger mr-1"></i> Agence de Départ</strong>
+                            <p class="text-muted">{{ $package->agence->name ?? $package->agence->nom ?? 'Non définie' }}</p>
+                        </div>
 
-                        <strong><i class="fas fa-info-circle mr-1"></i> État Actuel</strong>
-                        <p>
-                            @if ($colis->statut == 'Livré')
-                                <span class="badge badge-success" style="font-size: 0.9rem; padding: 8px;">
-                                    <i class="fas fa-check-circle"></i> Livré
+                        <div class="mb-3">
+                            <strong><i class="fas fa-info-circle text-info mr-1"></i> État Actuel</strong>
+                            <div>
+                                @php
+                                    $statusClasses = [
+                                        'Livré' => 'badge-success',
+                                        'En transit' => 'badge-warning',
+                                        'En cours' => 'badge-warning',
+                                        'Annulé' => 'badge-danger',
+                                        'En attente' => 'badge-primary'
+                                    ];
+                                    $class = $statusClasses[$package->statut] ?? 'badge-secondary';
+                                @endphp
+                                <span class="badge {{ $class }}" style="font-size: 0.9rem; padding: 8px 12px;">
+                                    {{ $package->statut }}
                                 </span>
-                            @elseif($colis->statut == 'En cours' || $colis->statut == 'En transit')
-                                <span class="badge badge-warning" style="font-size: 0.9rem; padding: 8px;">
-                                    <i class="fas fa-truck"></i> {{ $colis->statut }}
-                                </span>
-                            @else
-                                <span class="badge badge-secondary" style="font-size: 0.9rem; padding: 8px;">
-                                    {{ $colis->statut }}
-                                </span>
-                            @endif
-                        </p>
+                            </div>
+                        </div>
                     </div>
-                    <div class="card-footer">
-                        <a href="{{ route('packages.pdf', $colis->id_colis) }}"
-                            class="btn btn-secondary btn-block shadow-sm">
-                            <i class="fas fa-print"></i> Télécharger le Reçu PDF
+                    
+                    <div class="card-footer bg-white">
+                        <a href="{{ route('admin.packages.pdf', $package->id_colis) }}" class="btn btn-outline-danger btn-block shadow-sm">
+                            <i class="fas fa-file-pdf mr-1"></i> Télécharger le Reçu PDF
                         </a>
-                        @if (session('waUrl') || isset($colis))
-                            @php
-                                $message =
-                                    'Bonjour ' .
-                                    $colis->nom_destinataire .
-                                    ', votre colis Transit-Eye (#' .
-                                    $colis->code_suivi .
-                                    ') est prêt. Suivez-le ici : ' .
-                                    route('public.track', $colis->code_suivi);
-                                $waUrl =
-                                    'https://wa.me/237' .
-                                    $colis->telephone_destinataire .
-                                    '?text=' .
-                                    urlencode($message);
-                            @endphp
 
-                            <a href="{{ $waUrl }}" target="_blank" class="btn btn-success btn-block mt-2 shadow-sm">
-                                <i class="fab fa-whatsapp"></i> Envoyer le suivi par WhatsApp
-                            </a>
-                        @endif
-                        <a href="{{ route('packages.index') }}" class="btn btn-default btn-block mt-2">
-                            <i class="fas fa-arrow-left"></i> Retour à la liste
+                        @php
+                            $phoneClean = preg_replace('/[^0-9]/', '', $package->telephone_destinataire);
+                            if(strlen($phoneClean) == 9) $phoneClean = '237' . $phoneClean;
+
+                            $message = "Bonjour " . $package->nom_destinataire . 
+                                       ", votre colis Transit-Eye (#" . $package->code_suivi . 
+                                       ") est actuellement : " . $package->statut . 
+                                       ". Suivez-le ici : " . route('tracking.search', ['code' => $package->code_suivi]);
+                            
+                            $waUrl = "https://wa.me/" . $phoneClean . "?text=" . urlencode($message);
+                        @endphp
+
+                        <a href="{{ $waUrl }}" target="_blank" class="btn btn-success btn-block mt-2 shadow-sm">
+                            <i class="fab fa-whatsapp mr-1"></i> Envoyer via WhatsApp
+                        </a>
+                        
+                        <a href="{{ route('admin.packages.index') }}" class="btn btn-default btn-block mt-2">
+                            <i class="fas fa-arrow-left mr-1"></i> Retour à la liste
                         </a>
                     </div>
                 </div>
@@ -83,77 +88,79 @@
 
             {{-- Colonne de droite : Mise à jour + Historique --}}
             <div class="col-md-7">
-                {{-- BLOC NOUVEAU : Formulaire de mise à jour rapide --}}
-                <div class="card shadow mb-4">
-                    <div class="card-header bg-primary text-white">
-                        <h3 class="card-title"><i class="fas fa-edit mr-2"></i> Mettre à jour le suivi</h3>
+                <div class="card shadow-sm border-primary">
+                    <div class="card-header bg-primary">
+                        <h3 class="card-title"><i class="fas fa-sync-alt mr-2"></i> Mettre à jour le parcours</h3>
                     </div>
-                    <form action="{{ route('historiques.store') }}" method="POST">
+                    <form action="{{ route('admin.packages.update', $package->id_colis) }}" method="POST">
                         @csrf
-                        <input type="hidden" name="colis_id" value="{{ $colis->id_colis }}">
+                        @method('PUT')
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label>Nouveau Statut</label>
-                                        <select name="statut" class="form-control select2" required>
-                                            <option value="En attente"
-                                                {{ $colis->statut == 'En attente' ? 'selected' : '' }}>En attente</option>
-                                            <option value="En cours" {{ $colis->statut == 'En cours' ? 'selected' : '' }}>
-                                                En cours</option>
-                                            <option value="En transit"
-                                                {{ $colis->statut == 'En transit' ? 'selected' : '' }}>En transit</option>
-                                            <option value="Arrivé à l'agence"
-                                                {{ $colis->statut == "Arrivé à l'agence" ? 'selected' : '' }}>Arrivé à
-                                                l'agence</option>
-                                            <option value="Livré" {{ $colis->statut == 'Livré' ? 'selected' : '' }}>Livré
-                                            </option>
+                                        <label>Changer le Statut</label>
+                                        <select name="statut" class="form-control" required>
+                                            @foreach(['En attente', 'En cours', 'En transit', "Arrivé à l'agence", 'Livré', 'Annulé'] as $opt)
+                                                <option value="{{ $opt }}" {{ $package->statut == $opt ? 'selected' : '' }}>{{ $opt }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
+                                {{-- Champs cachés pour conserver les autres données lors de l'update --}}
+                                <input type="hidden" name="nom_expediteur" value="{{ $package->nom_expediteur }}">
+                                <input type="hidden" name="telephone_expediteur" value="{{ $package->telephone_expediteur }}">
+                                <input type="hidden" name="nom_destinataire" value="{{ $package->nom_destinataire }}">
+                                <input type="hidden" name="telephone_destinataire" value="{{ $package->telephone_destinataire }}">
+                                <input type="hidden" name="agence_depart" value="{{ $package->agence_depart }}">
+                                <input type="hidden" name="prix" value="{{ $package->prix }}">
+
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label>Commentaire / Lieu</label>
-                                        <input type="text" name="commentaire" class="form-control"
-                                            placeholder="Ex: Arrivé à l'agence de Douala" required>
+                                        <label>Commentaire (Historique)</label>
+                                        <input type="text" name="commentaire_historique" class="form-control" 
+                                               placeholder="Ex: Arrivé à l'agence de Douala">
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="card-footer text-right">
-                            <button type="submit" class="btn btn-primary shadow-sm">
-                                <i class="fas fa-save mr-1"></i> Enregistrer l'étape
+                        <div class="card-footer text-right bg-light">
+                            <button type="submit" class="btn btn-primary font-weight-bold">
+                                <i class="fas fa-save mr-1"></i> Enregistrer les modifications
                             </button>
                         </div>
                     </form>
                 </div>
 
-                {{-- Historique des Statuts (Timeline) --}}
-                <div class="card shadow">
+                {{-- Historique (Timeline) --}}
+                <div class="card shadow-sm mt-4">
                     <div class="card-header bg-light">
-                        <h3 class="card-title text-navy font-weight-bold">
-                            <i class="fas fa-history mr-2"></i> Historique du parcours
-                        </h3>
+                        <h3 class="card-title font-weight-bold"><i class="fas fa-history mr-2"></i> Historique du parcours</h3>
                     </div>
                     <div class="card-body">
                         <div class="timeline">
-                            @forelse($colis->historiques as $historique)
+                            @forelse($package->historiques as $historique)
                                 <div>
-                                    <i
-                                        class="fas {{ $historique->statut == 'Livré' ? 'fa-check bg-success' : 'fa-truck bg-info' }}"></i>
+                                    @if($historique->statut == 'Livré')
+                                        <i class="fas fa-check bg-success"></i>
+                                    @elseif($historique->statut == 'Annulé')
+                                        <i class="fas fa-times bg-danger"></i>
+                                    @else
+                                        <i class="fas fa-truck bg-info"></i>
+                                    @endif
+                                    
                                     <div class="timeline-item shadow-sm">
-                                        <span class="time"><i class="fas fa-clock"></i>
-                                            {{ $historique->created_at->format('d/m/Y H:i') }}</span>
-                                        <h3 class="timeline-header font-weight-bold">{{ $historique->statut }}</h3>
-                                        <div class="timeline-body text-muted">
+                                        <span class="time"><i class="fas fa-clock mr-1"></i>{{ $historique->created_at->format('d/m/Y H:i') }}</span>
+                                        <h3 class="timeline-header font-weight-bold text-primary">{{ $historique->statut }}</h3>
+                                        <div class="timeline-body">
                                             {{ $historique->commentaire }}
                                         </div>
                                     </div>
                                 </div>
                             @empty
-                                <div class="text-center py-4">
-                                    <i class="fas fa-info-circle fa-2x text-light mb-2"></i>
-                                    <p class="text-muted">Aucun historique de parcours pour le moment.</p>
+                                <div class="text-center py-4 text-muted">
+                                    <i class="fas fa-map-signs fa-3x mb-2 text-light"></i>
+                                    <p>Aucun mouvement enregistré.</p>
                                 </div>
                             @endforelse
                             <div>

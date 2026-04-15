@@ -13,12 +13,20 @@ return new class extends Migration
     {
         Schema::create('historiques', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('id_colis'); // Liaison avec ton colis
+
+            // On définit la colonne
+            $table->unsignedBigInteger('id_colis');
+
             $table->string('statut');
             $table->text('commentaire')->nullable();
             $table->timestamps();
 
-            $table->foreign('id_colis')->references('id_colis')->on('colis')->onDelete('cascade');
+            // On ajoute la contrainte de clé étrangère
+            // Vérifie bien que 'colis' est le nom exact de ta table en BDD
+            $table->foreign('id_colis')
+                ->references('id_colis')
+                ->on('colis')
+                ->onDelete('cascade');
         });
     }
 

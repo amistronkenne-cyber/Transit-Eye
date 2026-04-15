@@ -1,116 +1,101 @@
 @extends('layouts.admin')
 
-@section('page_title', 'Liste des Agences')
+@section('page_title', 'Registre des Agences')
 
 @section('content')
-    <div class="container-fluid">
-        {{-- Message de succès --}}
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-                <i class="icon fas fa-check-circle mr-2"></i> {{ session('success') }}
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="container-fluid pt-3">
+    
+
+    <div class="card shadow border-0">
+        <div class="card-header bg-navy py-3 d-flex align-items-center justify-content-between">
+            <h3 class="card-title m-0 font-weight-bold">
+                <i class="fas fa-map-marked-alt mr-2"></i> Registre des Agences Partenaires
+            </h3>
+            <a href="{{ route('admin.agences.create') }}" class="btn btn-success btn-sm px-3 shadow-sm">
+                <i class="fas fa-plus-circle mr-1"></i> Ajouter une Agence
+            </a>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="px-4 border-0 text-muted small text-uppercase">ID</th>
+                            <th class="border-0 text-muted small text-uppercase">Informations Agence</th>
+                            <th class="border-0 text-muted small text-uppercase">Localisation</th>
+                            <th class="border-0 text-center text-muted small text-uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($agences as $agence)
+                            <tr>
+                                <td class="px-4 py-3 font-weight-bold text-secondary">#{{ $agence->id }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-soft-primary p-2 rounded mr-3 text-navy border">
+                                            <i class="fas fa-building"></i>
+                                        </div>
+                                        <div>
+                                            <div class="font-weight-bold text-dark mb-0">{{ $agence->name }}</div>
+                                            <small class="text-muted"><i class="fas fa-phone-alt mr-1"></i> {{ $agence->phone ?? 'Aucun contact' }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-pill bg-light border text-dark px-3 py-2">
+                                        <i class="fas fa-map-marker-alt text-danger mr-1"></i> {{ $agence->city }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    {{-- BLOC ACTIONS CORRIGÉ --}}
+                                    <div class="btn-group shadow-sm rounded border">
+                                        {{-- Bouton Détail --}}
+                                        <a href="{{ route('admin.agences.show', $agence->id) }}" class="btn btn-white btn-sm text-info border-right" title="Voir les détails">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        
+                                        {{-- Bouton Modifier --}}
+                                        <a href="{{ route('admin.agences.edit', $agence->id) }}" class="btn btn-white btn-sm text-warning border-right" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        
+                                        {{-- Bouton Supprimer --}}
+                                        <form action="{{ route('admin.agences.destroy', $agence->id) }}" method="POST" onsubmit="return confirm('Supprimer cette agence ?');" class="d-inline">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-white btn-sm text-danger" title="Supprimer">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="text-center py-5">
+                                    <img src="https://cdn-icons-png.flaticon.com/512/4076/4076549.png" width="80" class="mb-3 opacity-50">
+                                    <p class="h5 text-muted">Aucune agence enregistrée</p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if (method_exists($agences, 'hasPages') && $agences->hasPages())
+            <div class="card-footer bg-white border-top py-3">
+                <div class="d-flex justify-content-center text-sm">
+                    {{ $agences->links() }}
+                </div>
             </div>
         @endif
-
-        <div class="card shadow-sm">
-            {{-- Header avec style Navy --}}
-            <div class="card-header bg-navy d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-map-marked-alt mr-2"></i> Registre des Agences Partenaires</h3>
-                <div class="card-tools ml-auto">
-                    <a href="{{ route('agences.create') }}" class="btn btn-success btn-sm shadow-sm">
-                        <i class="fas fa-plus-circle"></i> Ajouter une Agence
-                    </a>
-                </div>
-            </div>
-
-            <div class="card-body p-0">
-                {{-- Tableau --}}
-                <div class="table-responsive">
-                    <table class="table table-hover table-striped text-nowrap mb-0">
-                        <thead class="bg-light">
-                            <tr>
-                                <th style="width: 80px" class="text-center border-top-0">ID</th>
-                                <th class="border-top-0">Nom de l'Agence</th>
-                                <th class="border-top-0">Ville / Localisation</th>
-                                <th style="width: 180px" class="text-center border-top-0">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($agences as $agence)
-                                <tr>
-                                    {{-- ID --}}
-                                    <td class="text-center align-middle font-weight-bold text-muted">
-                                        #{{ $agence->id }}
-                                    </td>
-
-                                    {{-- Nom Agence --}}
-                                    <td class="align-middle">
-                                        <div class="d-flex align-items-center">
-                                            <div class="bg-primary-soft rounded-circle p-2 mr-3 text-primary text-center" style="width: 35px; background: rgba(0,123,255,0.1)">
-                                                <i class="fas fa-building"></i>
-                                            </div>
-                                            <span class="text-uppercase font-weight-bold" style="letter-spacing: 0.5px;">
-                                                {{ $agence->name }}
-                                            </span>
-                                        </div>
-                                    </td>
-
-                                    {{-- Ville --}}
-                                    <td class="align-middle text-muted">
-                                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>
-                                        {{ $agence->city }}
-                                    </td>
-
-                                    {{-- Actions (Style harmonisé avec Colis) --}}
-                                    <td class="text-center align-middle">
-                                        <div class="btn-group shadow-sm">
-                                            {{-- Bouton Voir --}}
-                                            <a href="{{ route('agences.show', $agence->id) }}" class="btn btn-default btn-sm" title="Voir les détails">
-                                                <i class="fas fa-eye text-info"></i>
-                                            </a>
-
-                                            {{-- Bouton Modifier --}}
-                                            <a href="{{ route('agences.edit', $agence->id) }}" class="btn btn-default btn-sm" title="Modifier">
-                                                <i class="fas fa-edit text-warning"></i>
-                                            </a>
-
-                                            {{-- Bouton Supprimer --}}
-                                            <form action="{{ route('agences.destroy', $agence->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Attention : Supprimer cette agence peut affecter les colis liés. Confirmer ?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-default btn-sm" title="Supprimer">
-                                                    <i class="fas fa-trash text-danger"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="text-center py-5">
-                                        <div class="text-muted">
-                                            <i class="fas fa-store-slash fa-3x mb-3 text-light"></i>
-                                            <p class="h5">Aucune agence trouvée</p>
-                                            <p class="text-sm">Cliquez sur le bouton vert pour en ajouter une.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            {{-- Pagination (Optionnelle si tu as beaucoup d'agences) --}}
-            @if(method_exists($agences, 'hasPages') && $agences->hasPages())
-                <div class="card-footer bg-white border-top">
-                    <div class="d-flex justify-content-center">
-                        {!! $agences->links() !!}
-                    </div>
-                </div>
-            @endif
-        </div>
     </div>
+</div>
+
+<style>
+    .bg-soft-primary { background-color: #eef2f7; }
+    .bg-navy { background-color: #001f3f; }
+    .btn-white { background-color: #fff; color: #444; border: none; }
+    .btn-white:hover { background-color: #f8f9fa; color: #000; }
+</style>
 @endsection

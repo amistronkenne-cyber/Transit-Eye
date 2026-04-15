@@ -28,19 +28,28 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // --- LOGIQUE DE REDIRECTION PAR RÔLE ---
+        $user = Auth::user();
+
+        if ($user->role === 'admin') {
+            return redirect()->intended(route('admin.dashboard'));
+        }
+
+        if ($user->role === 'agent') {
+            return redirect()->intended(route('agent.dashboard'));
+        }
+
+        // Par défaut si aucun rôle (sécurité)
+        return redirect()->intended(route('dashboard'));
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
-        $request->session()->regenerateToken();
+        $request->session()->regenerateToken(); // Sécurité supplémentaire contre le fixage de session
 
         return redirect('/');
     }

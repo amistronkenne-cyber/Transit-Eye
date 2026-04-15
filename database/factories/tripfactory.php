@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Agency;
+use App\Models\Agence;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -10,8 +10,8 @@ class TripFactory extends Factory
 {
     public function definition(): array
     {
-        $departureAgency = Agency::factory()->create();
-        $arrivalAgency = Agency::factory()->create();
+        $departureAgency = Agence::factory()->create();
+        $arrivalAgency = Agence::factory()->create();
         
         return [
             'driver_id' => User::factory()->create(),

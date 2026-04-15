@@ -2,35 +2,60 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Colis;
-use Illuminate\Http\Request;
+use App\Models\Package;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 
 class PublicController extends Controller
 {
     /**
-     * Affiche la page de suivi public pour un client.
-     * Accessible via le scan du QR Code ou saisie manuelle du code.
+     * Affiche la page de recherche initiale.
+     */
+    public function showSearchPage()
+    {
+        return view('public.tracking'); 
+    }
+
+    /**
+     * Traite la recherche et redirige vers l'URL de suivi.
+     */
+    public function trackPublic(Request $request)
+    {
+        // On accepte 'code' ou 'tracking_code' pour être flexible avec tes formulaires
+        $code = $request->input('code') ?? $request->input('tracking_code');
+        
+        if (!$code) {
+            return redirect()->route('home')
+                             ->with('error', 'Veuillez entrer un code de suivi.');
+        }
+
+        $cleanCode = strtoupper(trim($code));
+
+        return redirect()->route('public.track', ['code' => $cleanCode]);
+    }
+
+    /**
+     * Affiche les résultats du suivi avec la Timeline.
      */
     public function track($code)
     {
+        $cleanCode = strtoupper(trim($code));
+
         try {
-            // 1. Recherche du colis avec ses relations nécessaires
-            // On charge 'historiques' (trié par date) et 'agence' pour plus de détails
-            $colis = Colis::where('code_suivi', $code)
-                ->with(['historiques' => function($query) {
+            // Utilisation de 'package' pour correspondre à la variable dans la vue result.blade.php
+            $package = Package::where('code_suivi', $cleanCode)
+                ->with(['historiques' => function ($query) {
                     $query->orderBy('created_at', 'desc');
-                }, 'agence']) 
+                }, 'agence'])
                 ->firstOrFail();
 
-            // 2. Retourne la vue dédiée au client (dossier resources/views/public/)
-            return view('public.tracking', compact('colis'));
+            // Si tu as une vue séparée pour les résultats, utilise 'tracking.result'
+            // Sinon, si tout est dans la même vue, garde 'public.tracking'
+            return view('tracking.result', compact('package'));
 
         } catch (ModelNotFoundException $e) {
-            // 3. Si le code est invalide, on redirige vers une page d'accueil ou de recherche
-            // avec un message d'erreur clair pour l'utilisateur au Cameroun
-            return redirect()->route('home') // Assure-toi d'avoir une route 'home'
-                ->with('error', "Désolé, le code de suivi #$code est introuvable. Veuillez vérifier votre reçu.");
+            return redirect()->route('home')
+                ->with('error', "Le code #$cleanCode est introuvable dans le système Transit-Eye.");
         }
     }
 }
